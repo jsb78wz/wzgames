@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>火影放置对战</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Microsoft Yahei}
+body{background:#0b0b1a;color:#fff;overflow-x:hidden;padding-bottom:140px}
+.container{max-width:600px;margin:0 auto;padding:12px}
+.title{text-align:center;font-size:24px;margin:10px 0;font-weight:bold}
+.panel{background:#181830;border-radius:12px;padding:14px;margin:12px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{
+    background:#2944cc;border:none;color:#fff;padding:12px 14px;border-radius:10px;
+    font-size:14px;touch-action:manipulation
+}
+.btn:disabled{background:#333;opacity:0.6}
+.btn-red{background:#b82828;}
+.btn-skill{background:#c42884;flex:1 1 100%;font-weight:bold;font-size:16px}
+.info{font-size:16px;margin:6px 0}
+#battleArea{
+    width:100%;height:220px;background:#111126;border-radius:12px;position:relative;overflow:hidden
+}
+.unit{
+    position:absolute;width:70px;height:90px;text-align:center;font-size:13px
+}
+.enemy{right:20px;top:60px}
+.player{left:20px;top:60px}
+.hpbar{width:100%;height:7px;background:#333;border-radius:4px;margin-top:4px}
+.hpfill{height:100%;background:#22cc44;border-radius:4px;transition:width 0.25s}
+.skillBall{
+    position:absolute;width:24px;height:24px;border-radius:50%;
+    box-shadow:0 0 12px currentColor;
+}
+.face{
+    width:70px;
+    height:70px;
+    border-radius:12px;
+    object-fit:cover;
+    border:2px solid #fff;
+    background:#222;
+}
+.enemyFace{
+    width:70px;
+    height:70px;
+    border-radius:12px;
+    object-fit:cover;
+    border:2px solid #ff4444;
+    background:#222;
+}
+.skillTip{
+    font-size:13px;color:#ffd266;margin-top:4px;
+}
+.activeSkillTip{
+    font-size:13px;color:#ff88bb;margin-top:3px;
+}
+.brand{
+    position:fixed;bottom:60px;width:100%;text-align:center;color:#ffd633;
+    font-size:17px;font-weight:bold;letter-spacing:2px;z-index:10;pointer-events:none;
+    animation:brandGlow 1.2s infinite alternate
+}
+.author{
+    position:fixed;bottom:30px;width:100%;text-align:center;color:#ffffff;
+    font-size:15px;font-weight:bold;letter-spacing:1px;z-index:10;pointer-events:none;
+    animation:whiteGlow 1.4s infinite alternate
+}
+@keyframes brandGlow{
+    0%{text-shadow:0 0 8px #ffd633,0 0 16px #ffb400;opacity:1}
+    100%{text-shadow:0 0 12px #ffd633,0 0 24px #ffb400;opacity:0.85}
+}
+@keyframes whiteGlow{
+    0%{text-shadow:0 0 8px #fff,0 0 16px #eee;opacity:1}
+    100%{text-shadow:0 0 12px #fff,0 0 24px #eee;opacity:0.75}
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="title">🔥火影放置对战</div>
+
+    <div class="panel">
+        <div class="info">金币：<span id="gold">0</span></div>
+        <div class="info">当前关卡：<span id="stage">1</span></div>
+        <div class="info">我方忍者：<span id="myNinja">宇智波佐助</span></div>
+        <div class="skillTip">专属被动：<span id="passiveTip">千鸟·稳定攻击</span></div>
+        <div class="activeSkillTip">主动技能：<span id="activeTip">千鸟突击</span></div>
+    </div>
+
+    <div id="battleArea">
+        <div class="unit player">
+            <img class="face" id="playerImg" src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/228e1320843e41389024402c30022611~tplv-a9rns2rl98-image.image" alt="">
+            <div id="pName">佐助</div>
+            <div class="hpbar"><div class="hpfill" id="php" style="width:100%"></div></div>
+        </div>
+        <div class="unit enemy">
+            <img class="enemyFace" id="enemyImg" src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/823744340074420192f3304122934766~tplv-a9rns2rl98-image.image" alt="">
+            <div id="eName">敌人</div>
+            <div class="hpbar"><div class="hpfill" id="ehp" style="width:100%"></div></div>
+        </div>
+    </div>
+
+    <div class="panel row">
+        <button class="btn" id="startBtn">开始战斗</button>
+        <button class="btn" id="prevStage">上一关</button>
+        <button class="btn" id="nextStage">下一关</button>
+        <button class="btn" id="saveBtn">手动存档</button>
+        <button class="btn btn-red" id="resetBtn">重新开始</button>
+        <button class="btn btn-skill" id="activeSkillBtn">千鸟突击</button>
+    </div>
+
+    <div class="panel">
+        <div class="info">忍者商店</div>
+        <div class="row" style="margin-top:10px">
+            <button class="btn" data-n="itachi" data-cost="800">宇智波鼬 800</button>
+            <button class="btn" data-n="naruto" data-cost="1200">漩涡鸣人 1200</button>
+            <button class="btn" data-n="kakashi" data-cost="1600">卡卡西 1600</button>
+            <button class="btn" data-n="jiraiya" data-cost="2200">自来也 2200</button>
+            <button class="btn" data-n="kyuubi" data-cost="3000">九尾鸣人 3000</button>
+            <button class="btn" data-n="orochimaru" data-cost="3600">大蛇丸 3600</button>
+            <button class="btn" data-n="pain" data-cost="4500">佩恩 4500</button>
+            <button class="btn" data-n="konan" data-cost="5200">小南 5200</button>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="info">升级当前忍者（提升攻击力）</div>
+        <button class="btn" id="levelUp">升级 (花费350金币)</button>
+        <div class="info">忍者等级：<span id="lv">1</span></div>
+    </div>
+</div>
+
+<div class="brand">王猪传媒制作</div>
+<div class="author">作者：jsb</div>
+
+<script>
+let audioCtx;
+function initAudio(){
+    if(!audioCtx) audioCtx = new (window.AudioContext||webkitAudioContext)();
+}
+
+function attackSound(){
+    initAudio();
+    let o = audioCtx.createOscillator();
+    let g = audioCtx.createGain();
+    o.connect(g);g.connect(audioCtx.destination);
+    o.type="square";
+    o.frequency.value=180;
+    g.gain.setValueAtTime(0.15,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.08);
+    o.start();o.stop(audioCtx.currentTime+0.08);
+}
+
+function hitSound(){
+    initAudio();
+    let o = audioCtx.createOscillator();
+    let g = audioCtx.createGain();
+    o.connect(g);g.connect(audioCtx.destination);
+    o.type="sine";
+    o.frequency.value=650;
+    g.gain.setValueAtTime(0.12,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.15);
+    o.start();o.stop(audioCtx.currentTime+0.15);
+}
+
+function victorySound(){
+    initAudio();
+    [523,659,784,1047].forEach((f,i)=>{
+        let o = audioCtx.createOscillator();
+        let g = audioCtx.createGain();
+        o.connect(g);g.connect(audioCtx.destination);
+        o.type="sine";
+        o.frequency.value=f;
+        g.gain.setValueAtTime(0.1,audioCtx.currentTime+i*0.12);
+        g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+i*0.12+0.1);
+        o.start();o.stop(audioCtx.currentTime+i*0.12+0.1);
+    });
+}
+
+function defeatSound(){
+    initAudio();
+    [400,350,300,250].forEach((f,i)=>{
+        let o = audioCtx.createOscillator();
+        let g = audioCtx.createGain();
+        o.connect(g);g.connect(audioCtx.destination);
+        o.type="sawtooth";
+        o.frequency.value=f;
+        g.gain.setValueAtTime(0.1,audioCtx.currentTime+i*0.15);
+        g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+i*0.15+0.12);
+        o.start();o.stop(audioCtx.currentTime+i*0.15+0.12);
+    });
+}
+
+function purchaseSound(){
+    initAudio();
+    let o = audioCtx.createOscillator();
+    let g = audioCtx.createGain();
+    o.connect(g);g.connect(audioCtx.destination);
+    o.type="sine";
+    o.frequency.value=880;
+    g.gain.setValueAtTime(0.14,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.22);
+    o.start();o.stop(audioCtx.currentTime+0.22);
+}
+
+const ninjaConfig = {
+    sasuke:{
+        name:"宇智波佐助",
+        tip:"千鸟：稳定伤害",
+        activeName:"千鸟突击",
+        ballColor:"#3399ff",
+        img:"https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/228e1320843e41389024402c30022611~tplv-a9rns2rl98-image.image"
+    },
+    itachi:{
+        name:"宇智波鼬",
+        tip:"天照：30%概率灼烧敌人额外扣血",
+        activeName:"天照之火",
+        ballColor:"#111111",
+        img:"https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/823744340074420192f3304122934766~tplv-a9rns2rl98-image.image"
+    },
+    naruto:{
+        name:"漩涡鸣人",
+        tip:"影分身：25%概率双倍伤害",
+        activeName:"多重影分身",
+        ballColor:"#ffdd22",
+        img:"https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/45425234115c42629874242231345678~tplv-a9rns2rl98-image.image"
+    },
+    kakashi:{
+        name:"旗木卡卡西",
+        tip:"神威：30%概率削弱敌人攻击",
+        activeName:"神威空间",
+        ballColor:"#9955dd",
+        img:"https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/6723451982344111889123456789abcd~tplv-a9rns2rl98-image.image"
+    },
+    jiraiya:{
+        name:"自来也",
+        tip:"仙法：每次攻击永久小幅增加伤害",
+        activeName:"仙法护盾",
+        ballColor:"#ff8822",
+        img:"https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/jiraiya-demo~tplv-a9rns2rl98-image.image"
+    },
+    kyuubi:{
+        name:"九尾鸣人",
+        tip:"尾兽玉：22%概率暴击1.8倍伤害",
+        activeName:"尾兽玉爆发",
+        ballColor:"#ff4400",
+        img:"https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/kyuubi-naruto~tplv-a9rns2rl98-image.image"
+    },
+    orochimaru:{
+        name:"大蛇丸",
+        tip:"白蛇再生：受伤28%概率回血",
+        activeName:"白蛇蜕皮",
+        ballColor:"#22bb55",
+        img:"https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/orochimaru-img~tplv-a9rns2rl98-image.image"
+    },
+    pain:{
+        name:"佩恩",
+        tip:"神罗天征：20%概率造成额外打击伤害",
+        activeName:"神罗天征",
+        ballColor:"#991122",
+        img:"https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/pain-nagato~tplv-a9rns2rl98-image.image"
+    },
+    konan:{
+        name:"小南",
+        tip:"纸遁：每次攻击降低敌人伤害",
+        activeName:"纸遁·纸之洪流",
+        ballColor:"#f8e890",
+        img:"https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/konan-img~tplv-a9rns2rl98-image.image"
+    },
+    enemy:{
+        img:"https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/9123456782344111889123456789wxyz~tplv-a9rns2rl98-image.image"
+    }
+};
+
+let saveData = JSON.parse(localStorage.getItem("narutoSave")) || {
+    gold:100,
+    stage:1,
+    ninja:"sasuke",
+    level:1,
+    owned:["sasuke"],
+    permanentBonus:0
+};
+
+let goldEl = document.getElementById("gold");
+let stageEl = document.getElementById("stage");
+let ninjaEl = document.getElementById("myNinja");
+let passiveTipEl = document.getElementById("passiveTip");
+let activeTipEl = document.getElementById("activeTip");
+let activeSkillBtn = document.getElementById("activeSkillBtn");
+let lvEl = document.getElementById("lv");
+let pName = document.getElementById("pName");
+let eName = document.getElementById("eName");
+let php = document.getElementById("php");
+let ehp = document.getElementById("ehp");
+let battleArea = document.getElementById("battleArea");
+let playerImg = document.getElementById("playerImg");
+let enemyImg = document.getElementById("enemyImg");
+
+let battleRunning = false;
+let playerHp,enemyHp,playerAtk,enemyAtk,tempEnemyDebuff=0;
+let timer;
+let skillCd = false;
+let multiDmgTurn = 0;
+let tempMaxHpAdd = 0;
+let enemyMaxHp = 0;
+
+function loadUI(){
+    goldEl.innerText = saveData.gold;
+    stageEl.innerText = saveData.stage;
+    lvEl.innerText = saveData.level;
+    const cfg = ninjaConfig[saveData.ninja];
+    ninjaEl.innerText = cfg.name;
+    passiveTipEl.innerText = cfg.tip;
+    activeTipEl.innerText = cfg.activeName;
+    activeSkillBtn.innerText = cfg.activeName;
+    pName.innerText = cfg.name;
+    playerImg.src = cfg.img;
+    enemyImg.src = ninjaConfig.enemy.img;
+}
+function saveGame(){
+    localStorage.setItem("narutoSave",JSON.stringify(saveData));
+}
+loadUI();
+
+function setSkillCooldown(){
+    skillCd = true;
+    activeSkillBtn.disabled = true;
+    let cdTime = 6;
+    let cdInterval = setInterval(()=>{
+        cdTime--;
+        activeSkillBtn.innerText = `冷却 ${cdTime}s`;
+        if(cdTime<=0){
+            clearInterval(cdInterval);
+            skillCd = false;
+            activeSkillBtn.innerText = ninjaConfig[saveData.ninja].activeName;
+            activeSkillBtn.disabled = false;
+        }
+    },1000);
+}
+
+activeSkillBtn.onclick = ()=>{
+    if(skillCd) return;
+    if(!battleRunning){
+        alert("请先开启战斗！");
+        return;
+    }
+    setSkillCooldown();
+    let n = saveData.ninja;
+    switch(n){
+        case "sasuke":
+            enemyHp -= playerAtk*2.3;
+            alert("释放千鸟突击！高额伤害！");
+            break;
+        case "itachi":
+            enemyHp -= playerAtk;
+            setTimeout(()=>{enemyHp -= playerAtk*0.6;updateHpBar();},1200);
+            setTimeout(()=>{enemyHp -= playerAtk*0.6;updateHpBar();},2400);
+            alert("释放天照之火！敌人持续灼烧！");
+            break;
+        case "naruto":
+            multiDmgTurn = 3;
+            alert("多重影分身！接下来3回合伤害翻倍！");
+            break;
+        case "kakashi":
+            enemyHp -= playerAtk*1.6;
+            tempEnemyDebuff +=2.5;
+            alert("神威空间！扣除敌人血量+削弱攻击！");
+            break;
+        case "jiraiya":
+            tempMaxHpAdd = Math.floor(playerHp*0.35);
+            playerHp += tempMaxHpAdd;
+            alert("仙法护盾！增加临时生命值！");
+            break;
+        case "kyuubi":
+            enemyHp -= playerAtk*3.2;
+            alert("尾兽玉爆发！超高暴击伤害！");
+            break;
+        case "orochimaru":
+            let heal = Math.floor((100+saveData.level*25)*0.45);
+            playerHp += heal;
+            playerHp = Math.min(playerHp, (100+saveData.level*25)+tempMaxHpAdd);
+            alert("白蛇蜕皮！恢复大量生命！");
+            break;
+        case "pain":
+            enemyHp -= enemyMaxHp*0.22;
+            alert("神罗天征！扣除敌人当前22%血量！");
+            break;
+        case "konan":
+            tempEnemyDebuff +=6;
+            alert("纸遁洪流！敌人攻击力大幅降低！");
+            break;
+    }
+    updateHpBar();
+};
+
+function updateHpBar(){
+    php.style.width = Math.max(0,playerHp/( (100+saveData.level*25)+tempMaxHpAdd )*100)+"%";
+    ehp.style.width = Math.max(0,enemyHp/enemyMaxHp*100)+"%";
+}
+
+document.getElementById("startBtn").onclick = ()=>{
+    if(battleRunning) return;
+    battleRunning = true;
+    document.getElementById("startBtn").disabled = true;
+    tempEnemyDebuff=0;
+    multiDmgTurn=0;
+    tempMaxHpAdd=0;
+    playerHp = 100 + saveData.level*25;
+    playerAtk = (8 + saveData.level*4)+saveData.permanentBonus;
+    enemyMaxHp = 80 + saveData.stage * 35;
+    enemyHp = enemyMaxHp;
+    enemyAtk = 5 + saveData.stage *2;
+    php.style.width = "100%";
+    ehp.style.width = "100%";
+    eName.innerText = `关卡${saveData.stage}敌人`;
+
+    timer = setInterval(()=>{
+        attackSound();
+        let nowNinja = saveData.ninja;
+        let damage = playerAtk;
+        if(multiDmgTurn>0){
+            damage *=2;
+            multiDmgTurn--;
+        }
+        //各个忍者被动
+        if(nowNinja==="naruto" && Math.random()<0.25){
+            damage *=2;
+        }
+        if(nowNinja==="kyuubi" && Math.random()<0.22){
+            damage *=1.8;
+        }
+        if(nowNinja==="jiraiya"){
+            saveData.permanentBonus +=0.4;
+        }
+        if(nowNinja==="konan"){
+            tempEnemyDebuff +=0.7;
+        }
+
+        enemyHp -= damage;
+        //鼬天照灼烧
+        if(nowNinja==="itachi" && Math.random()<0.3){
+            enemyHp -= playerAtk*0.35;
+        }
+        //佩恩神罗额外伤害
+        if(nowNinja==="pain" && Math.random()<0.20){
+            enemyHp -= playerAtk*0.6;
+        }
+
+        updateHpBar();
+        createSkill(90,105,ninjaConfig[nowNinja].ballColor);
+        if(enemyHp<=0){
+            clearInterval(timer);
+            battleRunning = false;
+            victorySound();
+            saveData.gold += 60 + saveData.stage*18;
+            saveGame();loadUI();
+            alert("胜利！获得金币");
+            document.getElementById("startBtn").disabled = false;
+            return;
+        }
+        hitSound();
+        let realEnemyDmg = Math.max(1,enemyAtk-tempEnemyDebuff);
+        playerHp -= realEnemyDmg;
+        //大蛇丸回血被动
+        if(nowNinja==="orochimaru" && Math.random()<0.28){
+            playerHp += playerAtk*0.4;
+            playerHp = Math.min(playerHp,(100+saveData.level*25)+tempMaxHpAdd);
+        }
+        //卡卡西降低敌人攻击本局生效
+        if(nowNinja==="kakashi" && Math.random()<0.30){
+            tempEnemyDebuff +=1.2;
+        }
+
+        updateHpBar();
+        createSkill(battleArea.clientWidth-110,105,"#ff5555");
+        if(playerHp<=0){
+            clearInterval(timer);
+            battleRunning = false;
+            defeatSound();
+            alert("战斗失败，下次再来！");
+            document.getElementById("startBtn").disabled = false;
+        }
+    },1100);
+};
+
+function createSkill(x,y,color){
+    let ball = document.createElement("div");
+    ball.className = "skillBall";
+    ball.style.left = x+"px";
+    ball.style.top = y+"px";
+    ball.style.background = color;
+    ball.style.color = color;
+    battleArea.appendChild(ball);
+    let targetX = x>battleArea.clientWidth/2 ? 90 : battleArea.clientWidth-110;
+    let t = 0;
+    let move = setInterval(()=>{
+        t +=0.06;
+        let nx = x+(targetX-x)*t;
+        ball.style.left = nx+"px";
+        if(t>=1){
+            clearInterval(move);
+            ball.remove();
+        }
+    },20);
+}
+
+//上一关
+document.getElementById("prevStage").onclick=()=>{
+    if(saveData.stage>1){
+        saveData.stage -=1;
+        saveGame();loadUI();
+        alert("退回上一关");
+    }else{
+        alert("已经是第1关，无法回退");
+    }
+};
+//下一关
+document.getElementById("nextStage").onclick=()=>{
+    saveData.stage +=1;
+    saveGame();loadUI();
+    alert("成功进入下一关！");
+};
+document.getElementById("saveBtn").onclick=()=>{
+    saveGame();
+    alert("存档成功！");
+};
+//重置游戏（重置自来也永久增伤）
+document.getElementById("resetBtn").onclick=()=>{
+    if(confirm("确认全部重置？金币、关卡、购买忍者全部清空，仅保留初始佐助！")){
+        localStorage.removeItem("narutoSave");
+        saveData = {
+            gold:100,
+            stage:1,
+            ninja:"sasuke",
+            level:1,
+            owned:["sasuke"],
+            permanentBonus:0
+        };
+        saveGame();
+        loadUI();
+        alert("游戏已重置完成");
+    }
+};
+
+document.getElementById("levelUp").onclick=()=>{
+    if(saveData.gold >=350){
+        purchaseSound();
+        saveData.gold -=350;
+        saveData.level +=1;
+        saveGame();loadUI();
+        alert("升级成功！");
+    }else{
+        alert("金币不足");
+    }
+};
+
+document.querySelectorAll("[data-n]").forEach(btn=>{
+    btn.onclick=()=>{
+        let n = btn.dataset.n;
+        let cost = Number(btn.dataset.cost);
+        if(saveData.owned.includes(n)){
+            saveData.ninja = n;
+            saveGame();loadUI();
+            alert("切换忍者成功！");
+            return;
+        }
+        if(saveData.gold >= cost){
+            purchaseSound();
+            saveData.gold -= cost;
+            saveData.owned.push(n);
+            saveData.ninja = n;
+            saveGame();loadUI();
+            alert("购买并切换忍者成功！");
+        }else{
+            alert("金币不足");
+        }
+    }
+})
+</script>
+</body>
+</html>
